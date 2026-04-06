@@ -1,6 +1,7 @@
 import * as DocumentPicker from "expo-document-picker";
 import * as FileSystem from "expo-file-system";
 import * as Haptics from "expo-haptics";
+import * as ImageManipulator from "expo-image-manipulator";
 import * as ImagePicker from "expo-image-picker";
 import { router } from "expo-router";
 import React, { useState } from "react";
@@ -34,6 +35,23 @@ export default function ScanScreen() {
   const topPad = Platform.OS === "web" ? 67 : insets.top;
   const bottomPad = Platform.OS === "web" ? 34 : insets.bottom;
 
+  async function compressForOcr(uri: string): Promise<string | null> {
+    try {
+      const compressed = await ImageManipulator.manipulateAsync(
+        uri,
+        [{ resize: { width: 2048 } }],
+        {
+          compress: 0.7,
+          format: ImageManipulator.SaveFormat.JPEG,
+          base64: true,
+        }
+      );
+      return compressed.base64 ?? null;
+    } catch {
+      return null;
+    }
+  }
+
   async function handleCamera() {
     const { status } = await ImagePicker.requestCameraPermissionsAsync();
     if (status !== "granted") {
@@ -43,8 +61,8 @@ export default function ScanScreen() {
 
     const result = await ImagePicker.launchCameraAsync({
       mediaTypes: "images",
-      quality: 1,
-      base64: true,
+      quality: 0.9,
+      base64: false,
       allowsEditing: false,
     });
 
@@ -52,8 +70,9 @@ export default function ScanScreen() {
       const asset = result.assets[0];
       setSelectedImage(asset.uri);
       setModalVisible(true);
-      if (asset.base64) {
-        await processImage(asset.base64, "image/jpeg");
+      const b64 = await compressForOcr(asset.uri);
+      if (b64) {
+        await processImage(b64, "image/jpeg");
       }
     }
   }
@@ -67,8 +86,8 @@ export default function ScanScreen() {
 
     const result = await ImagePicker.launchImageLibraryAsync({
       mediaTypes: "images",
-      quality: 1,
-      base64: true,
+      quality: 0.9,
+      base64: false,
       allowsEditing: false,
     });
 
@@ -76,8 +95,9 @@ export default function ScanScreen() {
       const asset = result.assets[0];
       setSelectedImage(asset.uri);
       setModalVisible(true);
-      if (asset.base64) {
-        await processImage(asset.base64, "image/jpeg");
+      const b64 = await compressForOcr(asset.uri);
+      if (b64) {
+        await processImage(b64, "image/jpeg");
       }
     }
   }
