@@ -1,0 +1,8 @@
+uploads = []
+outputs = []
+
+[[generated]]
+id = "KpL9y7V_28mhB9dXx29Yy"
+uri = "file://artifacts/pharma-scan/assets/images/icon.png"
+type = "image"
+title = "generated_image"

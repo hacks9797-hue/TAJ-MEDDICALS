@@ -1,0 +1,56 @@
+You are a software developer tasked with building an **Android app** for a pharmacy owner. The app must be **extremely accurate** and reliable, with **powerful AI and OCR** that makes **no mistakes** in reading bills or extracting data. Follow these requirements:
+
+1. **Bill Scanning / Upload:**
+   - Allow scanning via **camera** and uploading from **gallery** (images/PDFs).  
+   - Bills are mostly **clean printed**.  
+   - Use **state-of-the-art OCR** with **AI-level accuracy**, ensuring **no misreading of medicine names, batch numbers, expiry dates, rates, or distributor names**.  
+   - Include **auto-correction** for minor errors (like “LEV0” → “LEVO”) but ensure it never misidentifies medicines.
+
+2. **Data Extraction:**
+   - Extract **medicine name, quantity, rate, batch number, expiry date, distributor name** with **100% accuracy**.  
+   - Maintain **medicine-wise records**, not bill-wise, so each medicine has its **full portfolio**.  
+   - Support **multiple distributors** for the same medicine.
+
+3. **Database & Storage:**
+   - Local Android database (**SQLite / Room**) for offline use.  
+   - Each medicine record includes:
+     - Medicine Name (AI-corrected, error-free)  
+     - Quantity  
+     - Rate per unit  
+     - Batch Number  
+     - Expiry Date  
+     - Distributor Name  
+     - Date of Purchase  
+   - **Search by medicine name** to view **full portfolio**: all batches, rates, distributors, expiry dates, and price history.
+
+4. **Alerts / Notifications:**
+   - Notify if a **price changes** for a medicine.  
+   - Highlight **latest rate vs previous rate** with colors or markers.  
+
+5. **Security:**
+   - Simple PIN lock for app access.  
+   - Fully offline operation; no cloud required.  
+
+6. **User Interface (UI):**
+   - Clean, simple, Android-optimized interface.  
+   - Dashboard includes:
+     - Scan / Upload new bill  
+     - Search medicine by name  
+     - View **full medicine profile**  
+     - Price change alerts  
+
+7. **Extra Features:**
+   - **AI and OCR must be super powerful**: **no errors in reading text or extracting details**.  
+   - Maintain **complete history of each medicine**.  
+   - Lightweight, fast, and fully offline.  
+
+8. **Do NOT include:**
+   - Printing or invoice generation  
+   - Cloud backup  
+   - POS or sales modules  
+
+9. **Deliverables:**
+   - Fully working **Android project** with all features.  
+   - **Flawless OCR + AI data extraction**.  
+   - **SQLite / Room database** with medicine search and portfolio display.  
+   - Simple, intuitive UI for daily pharmacy workflow.
