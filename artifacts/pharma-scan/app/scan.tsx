@@ -42,7 +42,7 @@ export default function ScanScreen() {
     }
 
     const result = await ImagePicker.launchCameraAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: "images",
       quality: 1,
       base64: true,
       allowsEditing: false,
@@ -66,7 +66,7 @@ export default function ScanScreen() {
     }
 
     const result = await ImagePicker.launchImageLibraryAsync({
-      mediaTypes: ImagePicker.MediaTypeOptions.Images,
+      mediaTypes: "images",
       quality: 1,
       base64: true,
       allowsEditing: false,
