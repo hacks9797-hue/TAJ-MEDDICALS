@@ -40,7 +40,7 @@ export default function MedicineCard({ profile, onPress, compact }: MedicineCard
         </View>
         <View style={styles.compactRight}>
           <Text style={[styles.compactRate, { color: colors.primary }]}>
-            ₹{profile.latestRate.toFixed(2)}
+            Rs.{profile.latestRate.toFixed(2)}
           </Text>
           {changeDir && (
             <View
@@ -86,11 +86,11 @@ export default function MedicineCard({ profile, onPress, compact }: MedicineCard
         </View>
         <View style={styles.rateBox}>
           <Text style={[styles.currentRate, { color: colors.primary }]}>
-            ₹{profile.latestRate.toFixed(2)}
+            Rs.{profile.latestRate.toFixed(2)}
           </Text>
           {profile.previousRate !== null && (
             <Text style={[styles.prevRate, { color: colors.mutedForeground }]}>
-              was ₹{profile.previousRate.toFixed(2)}
+              was Rs.{profile.previousRate.toFixed(2)}
             </Text>
           )}
           {changeDir && (

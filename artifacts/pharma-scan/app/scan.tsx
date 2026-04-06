@@ -120,16 +120,23 @@ export default function ScanScreen() {
     setModalVisible(false);
     clearResult();
     setSelectedImage(null);
+    const billId = Date.now().toString();
     await addRecords(
       medicines.map((m) => ({
         medicineName: m.medicineName,
         quantity: m.quantity,
+        bonusQuantity: m.bonusQuantity ?? 0,
         rate: m.rate,
+        discountPercent: m.discountPercent ?? 0,
         batchNumber: m.batchNumber,
         expiryDate: m.expiryDate,
         distributorName: m.distributorName,
         dateOfPurchase: m.dateOfPurchase || new Date().toISOString().split("T")[0]!,
-        billId: Date.now().toString(),
+        advanceTax: m.advanceTax ?? 0,
+        salesTax: m.salesTax ?? 0,
+        furtherTax: m.furtherTax ?? 0,
+        totalAmount: m.totalAmount ?? 0,
+        billId,
       }))
     );
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

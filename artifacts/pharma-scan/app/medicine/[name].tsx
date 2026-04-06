@@ -3,7 +3,6 @@ import React, { useState } from "react";
 import {
   FlatList,
   Platform,
-  ScrollView,
   StyleSheet,
   Text,
   TouchableOpacity,
@@ -30,7 +29,12 @@ export default function MedicineProfileScreen() {
   if (!profile) {
     return (
       <View style={[styles.container, { backgroundColor: colors.background }]}>
-        <View style={[styles.header, { paddingTop: topPad + 8, borderBottomColor: colors.border }]}>
+        <View
+          style={[
+            styles.header,
+            { paddingTop: topPad + 8, borderBottomColor: colors.border },
+          ]}
+        >
           <TouchableOpacity onPress={() => router.back()} style={styles.backBtn}>
             <Ionicons name="arrow-back" size={24} color={colors.foreground} />
           </TouchableOpacity>
@@ -64,7 +68,8 @@ export default function MedicineProfileScreen() {
     const distRecords = profile.records.filter((r) => r.distributorName === dist);
     const rates = distRecords.map((r) => r.rate);
     const avgRate = rates.reduce((a, b) => a + b, 0) / rates.length;
-    return { dist, count: distRecords.length, avgRate };
+    const totalBonus = distRecords.reduce((s, r) => s + (r.bonusQuantity ?? 0), 0);
+    return { dist, count: distRecords.length, avgRate, totalBonus };
   });
 
   return (
@@ -91,8 +96,16 @@ export default function MedicineProfileScreen() {
 
       {/* Rate Hero */}
       <View style={[styles.rateHero, { backgroundColor: colors.primary }]}>
-        <Text style={styles.rateCurrent}>₹{profile.latestRate.toFixed(2)}</Text>
+        <Text style={styles.rateCurrent}>Rs.{profile.latestRate.toFixed(2)}</Text>
         <Text style={styles.rateLabel}>Current Rate per unit</Text>
+        {profile.latestDiscountPercent > 0 && (
+          <View style={styles.discountBadge}>
+            <Ionicons name="pricetag" size={12} color="#A7F3D0" />
+            <Text style={styles.discountBadgeText}>
+              {profile.latestDiscountPercent.toFixed(1)}% discount
+            </Text>
+          </View>
+        )}
         {changeDir && profile.previousRate !== null && (
           <View
             style={[
@@ -113,22 +126,25 @@ export default function MedicineProfileScreen() {
             <Text
               style={[
                 styles.changeText,
-                {
-                  color: changeDir === "up" ? "#FFCDD2" : "#A7F3D0",
-                },
+                { color: changeDir === "up" ? "#FFCDD2" : "#A7F3D0" },
               ]}
             >
               {changeDir === "up" ? "+" : ""}
-              {changePercent}% (was ₹{profile.previousRate.toFixed(2)})
+              {changePercent}% (was Rs.{profile.previousRate.toFixed(2)})
             </Text>
           </View>
         )}
       </View>
 
       {/* Stats Row */}
-      <View style={[styles.statsRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View
+        style={[
+          styles.statsRow,
+          { backgroundColor: colors.card, borderColor: colors.border },
+        ]}
+      >
         <StatItem
-          label="Batches"
+          label="Purchases"
           value={String(profile.records.length)}
           colors={colors}
         />
@@ -142,6 +158,12 @@ export default function MedicineProfileScreen() {
         <StatItem
           label="Qty Total"
           value={String(profile.records.reduce((s, r) => s + r.quantity, 0))}
+          colors={colors}
+        />
+        <View style={[styles.statDivider, { backgroundColor: colors.border }]} />
+        <StatItem
+          label="Bonus Total"
+          value={String(profile.records.reduce((s, r) => s + (r.bonusQuantity ?? 0), 0))}
           colors={colors}
         />
       </View>
@@ -163,9 +185,7 @@ export default function MedicineProfileScreen() {
               styles.tabText,
               {
                 color:
-                  activeTab === "history"
-                    ? colors.primary
-                    : colors.mutedForeground,
+                  activeTab === "history" ? colors.primary : colors.mutedForeground,
               },
             ]}
           >
@@ -203,9 +223,7 @@ export default function MedicineProfileScreen() {
           data={profile.records}
           keyExtractor={(r) => r.id}
           contentContainerStyle={{ padding: 16, paddingBottom: bottomPad + 24 }}
-          renderItem={({ item }) => (
-            <RecordCard record={item} colors={colors} />
-          )}
+          renderItem={({ item }) => <RecordCard record={item} colors={colors} />}
           showsVerticalScrollIndicator={false}
         />
       ) : (
@@ -228,8 +246,9 @@ export default function MedicineProfileScreen() {
                   {item.dist}
                 </Text>
                 <Text style={[styles.distMeta, { color: colors.mutedForeground }]}>
-                  {item.count} purchase{item.count !== 1 ? "s" : ""} · avg ₹
+                  {item.count} purchase{item.count !== 1 ? "s" : ""} · avg Rs.
                   {item.avgRate.toFixed(2)}
+                  {item.totalBonus > 0 ? ` · ${item.totalBonus} bonus units` : ""}
                 </Text>
               </View>
             </View>
@@ -248,6 +267,9 @@ function RecordCard({
   record: MedicineRecord;
   colors: ReturnType<typeof useColors>;
 }) {
+  const totalTax =
+    (record.advanceTax ?? 0) + (record.salesTax ?? 0) + (record.furtherTax ?? 0);
+
   return (
     <View
       style={[
@@ -266,27 +288,93 @@ function RecordCard({
         </View>
         <View style={styles.recordRight}>
           <Text style={[styles.recordRate, { color: colors.primary }]}>
-            ₹{record.rate.toFixed(2)}
+            Rs.{record.rate.toFixed(2)}
           </Text>
           <Text style={[styles.recordQty, { color: colors.mutedForeground }]}>
-            x{record.quantity} units
+            {record.bonusQuantity > 0
+              ? `${record.quantity}+${record.bonusQuantity} free`
+              : `x${record.quantity} units`}
           </Text>
         </View>
       </View>
+
+      {/* Discount & Tax row */}
+      {((record.discountPercent ?? 0) > 0 || totalTax > 0) && (
+        <View style={styles.recordBadgeRow}>
+          {(record.discountPercent ?? 0) > 0 && (
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: colors.primary + "18", borderColor: colors.primary + "44" },
+              ]}
+            >
+              <Ionicons name="pricetag-outline" size={10} color={colors.primary} />
+              <Text style={[styles.badgeText, { color: colors.primary }]}>
+                {Number(record.discountPercent).toFixed(1)}% off
+              </Text>
+            </View>
+          )}
+          {(record.advanceTax ?? 0) > 0 && (
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: colors.muted, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>
+                Adv.Tax Rs.{record.advanceTax.toFixed(2)}
+              </Text>
+            </View>
+          )}
+          {(record.salesTax ?? 0) > 0 && (
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: colors.muted, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>
+                GST Rs.{record.salesTax.toFixed(2)}
+              </Text>
+            </View>
+          )}
+          {(record.furtherTax ?? 0) > 0 && (
+            <View
+              style={[
+                styles.badge,
+                { backgroundColor: colors.muted, borderColor: colors.border },
+              ]}
+            >
+              <Text style={[styles.badgeText, { color: colors.mutedForeground }]}>
+                Further Rs.{record.furtherTax.toFixed(2)}
+              </Text>
+            </View>
+          )}
+        </View>
+      )}
+
       <View style={[styles.recordDivider, { backgroundColor: colors.border }]} />
       <View style={styles.recordBottom}>
         <View style={styles.recordMeta}>
           <Ionicons name="calendar-outline" size={12} color={colors.mutedForeground} />
           <Text style={[styles.recordMetaText, { color: colors.mutedForeground }]}>
-            Purchased: {record.dateOfPurchase}
+            {record.dateOfPurchase}
           </Text>
         </View>
         <View style={styles.recordMeta}>
           <Ionicons name="time-outline" size={12} color={colors.mutedForeground} />
           <Text style={[styles.recordMetaText, { color: colors.mutedForeground }]}>
-            Expires: {record.expiryDate || "N/A"}
+            Exp: {record.expiryDate || "N/A"}
           </Text>
         </View>
+        {(record.totalAmount ?? 0) > 0 && (
+          <View style={styles.recordMeta}>
+            <Ionicons name="receipt-outline" size={12} color={colors.mutedForeground} />
+            <Text style={[styles.recordMetaText, { color: colors.mutedForeground }]}>
+              Total Rs.{record.totalAmount.toFixed(2)}
+            </Text>
+          </View>
+        )}
       </View>
     </View>
   );
@@ -304,9 +392,7 @@ function StatItem({
   return (
     <View style={styles.statItem}>
       <Text style={[styles.statValue, { color: colors.foreground }]}>{value}</Text>
-      <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>
-        {label}
-      </Text>
+      <Text style={[styles.statLabel, { color: colors.mutedForeground }]}>{label}</Text>
     </View>
   );
 }
@@ -322,7 +408,12 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   backBtn: { padding: 4 },
-  headerTitle: { fontSize: 17, fontFamily: "Inter_600SemiBold", flex: 1, textAlign: "center" },
+  headerTitle: {
+    fontSize: 17,
+    fontFamily: "Inter_600SemiBold",
+    flex: 1,
+    textAlign: "center",
+  },
   notFound: { flex: 1, alignItems: "center", justifyContent: "center" },
   notFoundText: { fontSize: 16, fontFamily: "Inter_400Regular" },
   rateHero: {
@@ -331,16 +422,27 @@ const styles = StyleSheet.create({
     paddingBottom: 28,
     paddingHorizontal: 20,
   },
-  rateCurrent: {
-    fontSize: 48,
-    fontFamily: "Inter_700Bold",
-    color: "#fff",
-  },
+  rateCurrent: { fontSize: 44, fontFamily: "Inter_700Bold", color: "#fff" },
   rateLabel: {
     fontSize: 13,
     fontFamily: "Inter_400Regular",
     color: "rgba(255,255,255,0.7)",
     marginTop: 2,
+  },
+  discountBadge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 4,
+    marginTop: 6,
+    backgroundColor: "rgba(34,197,94,0.2)",
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 12,
+  },
+  discountBadgeText: {
+    fontSize: 13,
+    fontFamily: "Inter_600SemiBold",
+    color: "#A7F3D0",
   },
   changeBadge: {
     flexDirection: "row",
@@ -349,12 +451,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 12,
     paddingVertical: 5,
     borderRadius: 16,
-    marginTop: 10,
+    marginTop: 8,
   },
-  changeText: {
-    fontSize: 13,
-    fontFamily: "Inter_600SemiBold",
-  },
+  changeText: { fontSize: 13, fontFamily: "Inter_600SemiBold" },
   statsRow: {
     flexDirection: "row",
     borderWidth: 1,
@@ -363,26 +462,11 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     overflow: "hidden",
   },
-  statItem: {
-    flex: 1,
-    alignItems: "center",
-    paddingVertical: 12,
-  },
-  statValue: {
-    fontSize: 18,
-    fontFamily: "Inter_700Bold",
-  },
-  statLabel: {
-    fontSize: 11,
-    fontFamily: "Inter_400Regular",
-    marginTop: 2,
-  },
+  statItem: { flex: 1, alignItems: "center", paddingVertical: 12 },
+  statValue: { fontSize: 16, fontFamily: "Inter_700Bold" },
+  statLabel: { fontSize: 10, fontFamily: "Inter_400Regular", marginTop: 2 },
   statDivider: { width: 1 },
-  tabs: {
-    flexDirection: "row",
-    borderBottomWidth: 1,
-    marginTop: 12,
-  },
+  tabs: { flexDirection: "row", borderBottomWidth: 1, marginTop: 12 },
   tab: {
     flex: 1,
     alignItems: "center",
@@ -390,10 +474,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 2,
     borderBottomColor: "transparent",
   },
-  tabText: {
-    fontSize: 14,
-    fontFamily: "Inter_500Medium",
-  },
+  tabText: { fontSize: 14, fontFamily: "Inter_500Medium" },
   recordCard: {
     borderRadius: 12,
     borderWidth: 1,
@@ -411,9 +492,25 @@ const styles = StyleSheet.create({
   recordRight: { alignItems: "flex-end" },
   recordRate: { fontSize: 17, fontFamily: "Inter_700Bold" },
   recordQty: { fontSize: 12, fontFamily: "Inter_400Regular" },
+  recordBadgeRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 6,
+    marginTop: 8,
+  },
+  badge: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 3,
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingHorizontal: 7,
+    paddingVertical: 3,
+  },
+  badgeText: { fontSize: 10, fontFamily: "Inter_600SemiBold" },
   recordDivider: { height: 1, marginVertical: 10 },
-  recordBottom: { flexDirection: "row", gap: 16 },
-  recordMeta: { flexDirection: "row", alignItems: "center", gap: 4, flex: 1 },
+  recordBottom: { flexDirection: "row", gap: 12, flexWrap: "wrap" },
+  recordMeta: { flexDirection: "row", alignItems: "center", gap: 4 },
   recordMetaText: { fontSize: 12, fontFamily: "Inter_400Regular" },
   distCard: {
     flexDirection: "row",

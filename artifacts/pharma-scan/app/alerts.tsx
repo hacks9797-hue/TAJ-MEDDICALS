@@ -61,6 +61,7 @@ export default function AlertsScreen() {
             month: "short",
             year: "numeric",
           });
+          // locale intentionally set to en-US for consistent formatting
 
           return (
             <TouchableOpacity
@@ -139,7 +140,7 @@ export default function AlertsScreen() {
                       },
                     ]}
                   >
-                    {dir === "up" ? "+" : "-"}₹{diff}
+                    {dir === "up" ? "+" : "-"}Rs.{diff}
                   </Text>
                   <Text
                     style={[
@@ -163,7 +164,7 @@ export default function AlertsScreen() {
                   <Text
                     style={[styles.ratePillValue, { color: colors.foreground }]}
                   >
-                    ₹{item.oldRate.toFixed(2)}
+                    Rs.{item.oldRate.toFixed(2)}
                   </Text>
                 </View>
                 <Ionicons
@@ -194,7 +195,7 @@ export default function AlertsScreen() {
                       },
                     ]}
                   >
-                    ₹{item.newRate.toFixed(2)}
+                    Rs.{item.newRate.toFixed(2)}
                   </Text>
                 </View>
                 <Text style={[styles.alertDate, { color: colors.mutedForeground }]}>

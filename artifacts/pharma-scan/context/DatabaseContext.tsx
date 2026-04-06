@@ -11,11 +11,17 @@ export interface MedicineRecord {
   id: string;
   medicineName: string;
   quantity: number;
+  bonusQuantity: number;
   rate: number;
+  discountPercent: number;
   batchNumber: string;
   expiryDate: string;
   distributorName: string;
   dateOfPurchase: string;
+  advanceTax: number;
+  salesTax: number;
+  furtherTax: number;
+  totalAmount: number;
   billId: string;
   createdAt: string;
 }
@@ -37,6 +43,7 @@ export interface MedicineProfile {
   previousRate: number | null;
   distributors: string[];
   hasPriceChange: boolean;
+  latestDiscountPercent: number;
 }
 
 interface DatabaseContextValue {
@@ -54,7 +61,7 @@ interface DatabaseContextValue {
 
 const DatabaseContext = createContext<DatabaseContextValue | null>(null);
 
-const RECORDS_KEY = "pharma_records_v1";
+const RECORDS_KEY = "pharma_records_v2";
 const ALERTS_KEY = "pharma_alerts_v1";
 
 export function DatabaseProvider({ children }: { children: React.ReactNode }) {
@@ -108,8 +115,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
       for (const rec of withIds) {
         const existingForMed = records
           .filter(
-            (r) =>
-              r.medicineName.toLowerCase() === rec.medicineName.toLowerCase()
+            (r) => r.medicineName.toLowerCase() === rec.medicineName.toLowerCase()
           )
           .sort(
             (a, b) =>
@@ -150,11 +156,11 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
       if (medRecords.length === 0) return null;
 
       const latestRate = medRecords[0]!.rate;
-      const previousRate =
-        medRecords.length > 1 ? medRecords[1]!.rate : null;
+      const previousRate = medRecords.length > 1 ? medRecords[1]!.rate : null;
       const distributors = [...new Set(medRecords.map((r) => r.distributorName))];
       const hasPriceChange =
         previousRate !== null && Math.abs(latestRate - previousRate) > 0.001;
+      const latestDiscountPercent = medRecords[0]!.discountPercent ?? 0;
 
       return {
         medicineName: name,
@@ -163,6 +169,7 @@ export function DatabaseProvider({ children }: { children: React.ReactNode }) {
         previousRate,
         distributors,
         hasPriceChange,
+        latestDiscountPercent,
       };
     },
     [records]
